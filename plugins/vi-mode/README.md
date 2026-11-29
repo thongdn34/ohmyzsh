@@ -37,6 +37,12 @@ plugins=(... vi-mode)
 - `INSERT_MODE_INDICATOR`: controls the string displayed when the shell is in insert mode.
   See [Mode indicators](#mode-indicators) for details.
 
+- `VISUAL_MODE_INDICATOR`: controls the string displayed when the shell is in visual mode.
+  See [Mode indicators](#mode-indicators) for details.
+
+- `VISUAL_LINE_MODE_INDICATOR`: controls the string displayed when the shell is in visual line mode.
+  See [Mode indicators](#mode-indicators) for details.
+
 - `VI_MODE_DISABLE_CLIPBOARD`: If set, disables clipboard integration on yank/paste
 
 Clipboard integration keeps put widgets (`p`/`P`) in sync with the system
@@ -61,6 +67,18 @@ These settings support Prompt Expansion sequences. For example:
 MODE_INDICATOR="%F{white}+%f"
 INSERT_MODE_INDICATOR="%F{yellow}+%f"
 ```
+
+*Visual mode* and *Visual line mode* show the *Normal mode* indicator by default. To show
+something else, set `VISUAL_MODE_INDICATOR` and `VISUAL_LINE_MODE_INDICATOR`. If only
+`VISUAL_MODE_INDICATOR` is set, it is used for both. Setting a variable to an empty string
+displays nothing in that mode:
+
+```zsh
+VISUAL_MODE_INDICATOR="%F{blue}VISUAL%f"
+VISUAL_LINE_MODE_INDICATOR="%F{blue}V-LINE%f"
+```
+
+These two require zsh 5.3 or newer.
 
 ### Adding mode indicators to your prompt
 

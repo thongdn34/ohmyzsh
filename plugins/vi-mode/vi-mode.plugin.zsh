@@ -37,6 +37,7 @@ function _vi-mode-set-cursor-shape-for-keymap() {
     command) _shape=$VI_MODE_CURSOR_INSERT ;; # read a command name
     vicmd)   _shape=$VI_MODE_CURSOR_NORMAL ;; # vi cmd: block
     visual)  _shape=$VI_MODE_CURSOR_VISUAL ;; # vi visual mode: block
+    visual-line) _shape=$VI_MODE_CURSOR_VISUAL ;; # vi visual line mode: block
     viopp)   _shape=$VI_MODE_CURSOR_OPPEND ;; # vi operation pending: blinking block
     *)       _shape=0 ;;
   esac
@@ -48,15 +49,26 @@ if is-at-least 5.3; then
   # Visual mode doesn't change $KEYMAP, it only activates the region, so
   # zle-keymap-select never runs when it starts or ends
   function _vi-mode-zle-line-pre-redraw() {
+    local keymap
     if [[ "$KEYMAP" = vicmd ]] && (( REGION_ACTIVE )); then
-      [[ "$VI_KEYMAP" != visual ]] || return 0
-      typeset -g VI_KEYMAP=visual
-    elif [[ "$VI_KEYMAP" = visual ]]; then
-      typeset -g VI_KEYMAP=$KEYMAP
+      # REGION_ACTIVE is 2 for visual line mode
+      (( REGION_ACTIVE == 2 )) && keymap=visual-line || keymap=visual
+    elif [[ "$VI_KEYMAP" = (visual|visual-line) ]]; then
+      keymap=$KEYMAP
     else
       return 0
     fi
+
+    [[ "$VI_KEYMAP" != "$keymap" ]] || return 0
+    typeset -g VI_KEYMAP=$keymap
     _vi-mode-set-cursor-shape-for-keymap "$VI_KEYMAP"
+
+    # Only refresh the prompt if it can show a different indicator for visual modes
+    if (( ${+VISUAL_MODE_INDICATOR} || ${+VISUAL_LINE_MODE_INDICATOR} )) \
+      && _vi-mode-should-reset-prompt; then
+      zle reset-prompt
+      zle -R
+    fi
   }
   autoload -Uz add-zle-hook-widget
   add-zle-hook-widget zle-line-pre-redraw _vi-mode-zle-line-pre-redraw
@@ -213,8 +225,14 @@ fi
 # if mode indicator wasn't setup by theme, define default, we'll leave INSERT_MODE_INDICATOR empty by default
 typeset -g MODE_INDICATOR=${MODE_INDICATOR:='%B%F{red}<%b<<%f'}
 
+# VISUAL_MODE_INDICATOR and VISUAL_LINE_MODE_INDICATOR are unset by default: visual
+# modes then show the normal mode indicator, and visual line mode shows the visual one
 function vi_mode_prompt_info() {
-  echo "${${VI_KEYMAP/vicmd/$MODE_INDICATOR}/(main|viins)/$INSERT_MODE_INDICATOR}"
+  case "$VI_KEYMAP" in
+    visual) echo "${VISUAL_MODE_INDICATOR-$MODE_INDICATOR}" ;;
+    visual-line) echo "${VISUAL_LINE_MODE_INDICATOR-${VISUAL_MODE_INDICATOR-$MODE_INDICATOR}}" ;;
+    *) echo "${${VI_KEYMAP/vicmd/$MODE_INDICATOR}/(main|viins)/$INSERT_MODE_INDICATOR}" ;;
+  esac
 }
 
 # define right prompt, if it wasn't defined by a theme
